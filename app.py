@@ -439,3 +439,143 @@ def upload_replay():
                 id,
                 original_name,
                 stored
+
+@app.post("/upload")
+def upload_replay():
+    uploaded_file = request.files.get("replay_file")
+
+    if uploaded_file is None or uploaded_file.filename == "":
+        flash("Choose a replay file first.", "error")
+        return redirect(url_for("index"))
+
+    original_name = secure_filename(uploaded_file.filename)
+
+    if not original_name.lower().endswith(ALLOWED_EXTENSION):
+        flash("Only .replay files are accepted.", "error")
+        return redirect(url_for("index"))
+
+    replay_id = uuid.uuid4().hex
+    stored_name = f"{replay_id}.replay"
+    destination = REPLAY_DIR / stored_name
+
+    try:
+        uploaded_file.save(destination)
+
+        file_size = destination.stat().st_size
+
+        if file_size == 0:
+            destination.unlink(missing_ok=True)
+            flash("That file is empty, so it was not added.", "error")
+            return redirect(url_for("index"))
+
+        uploaded_at = datetime.now(
+            timezone.utc
+        ).isoformat(timespec="seconds")
+
+        with connect_db() as db:
+            db.execute(
+                """
+                INSERT INTO replays (
+                    id,
+                    original_name,
+                    stored_name,
+                    uploaded_at,
+                    file_size
+                )
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    replay_id,
+                    original_name,
+                    stored_name,
+                    uploaded_at,
+                    file_size,
+                ),
+            )
+            db.commit()
+
+    except Exception:
+        destination.unlink(missing_ok=True)
+        raise
+
+    flash("Replay uploaded successfully.", "success")
+    return redirect(url_for("index"))
+
+
+# --------------------------------------------------
+# REPLAY DOWNLOAD
+# --------------------------------------------------
+
+@app.get("/download/<replay_id>")
+def download_replay(replay_id):
+    with connect_db() as db:
+        replay = db.execute(
+            "SELECT * FROM replays WHERE id = ?",
+            (replay_id,),
+        ).fetchone()
+
+    if replay is None:
+        abort(404)
+
+    return send_from_directory(
+        REPLAY_DIR,
+        replay["stored_name"],
+        as_attachment=True,
+        download_name=replay["original_name"],
+    )
+
+
+# --------------------------------------------------
+# REPLAY DELETE
+# --------------------------------------------------
+
+@app.post("/delete/<replay_id>")
+def delete_replay(replay_id):
+    with connect_db() as db:
+        replay = db.execute(
+            "SELECT * FROM replays WHERE id = ?",
+            (replay_id,),
+        ).fetchone()
+
+        if replay is None:
+            abort(404)
+
+        file_path = REPLAY_DIR / replay["stored_name"]
+
+        file_path.unlink(missing_ok=True)
+
+        db.execute(
+            "DELETE FROM replays WHERE id = ?",
+            (replay_id,),
+        )
+        db.commit()
+
+    flash("Replay deleted successfully.", "success")
+    return redirect(url_for("index"))
+
+
+# --------------------------------------------------
+# UPLOAD SIZE ERROR
+# --------------------------------------------------
+
+@app.errorhandler(413)
+def request_entity_too_large(error):
+    flash(
+        f"That upload is too large. The limit is {MAX_UPLOAD_MB} MB.",
+        "error",
+    )
+    return redirect(url_for("index")), 303
+
+
+# --------------------------------------------------
+# LOCAL DEVELOPMENT
+# --------------------------------------------------
+
+if __name__ == "__main__":
+    initialize_database()
+
+    app.run(
+        host="127.0.0.1",
+        port=5000,
+        debug=False,
+    )
