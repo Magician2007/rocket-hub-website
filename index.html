@@ -16,7 +16,7 @@
       </a>
 
       <div class="nav-label">WORKSPACE</div>
-      <a class="nav-item active" href="/"><span>▦</span> Overview</a>
+      <a class="nav-item active" href="/"> <span>▦</span> Overview</a>
       <a class="nav-item" href="#library"><span>▶</span> Replay library</a>
       <div class="nav-label second-label">COMING LATER</div>
       <div class="nav-item muted"><span>⌁</span> Match history</div>
@@ -24,15 +24,18 @@
       <div class="nav-item muted"><span>▣</span> Garage</div>
       <div class="sidebar-bottom">
         <span class="status-dot"></span>
-        LOCAL INSTANCE
-        <small>YOUR PC · PRIVATE</small>
+        FRONTEND PREVIEW
+        <small>BACKEND NOT CONNECTED</small>
       </div>
     </aside>
 
     <main class="main">
       <header class="topbar">
-        <div><span class="eyebrow">ROCKET HUB / WORKSPACE</span><h1>Overview</h1></div>
-        <div class="local-pill"><span class="status-dot"></span> Running locally</div>
+        <div>
+          <span class="eyebrow">ROCKET HUB / WORKSPACE</span>
+          <h1>Overview</h1>
+        </div>
+        <div class="local-pill"><span class="status-dot"></span> Frontend preview</div>
       </header>
 
       <section class="welcome">
@@ -44,25 +47,15 @@
         <div class="welcome-symbol">RH<span> / 01</span></div>
       </section>
 
-      {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-          <div class="messages">
-            {% for category, message in messages %}
-              <div class="message {{ category }}">{{ message }}</div>
-            {% endfor %}
-          </div>
-        {% endif %}
-      {% endwith %}
-
       <section class="stats-grid">
         <article class="stat-card">
           <span class="stat-label">REPLAYS IN LIBRARY</span>
-          <strong>{{ replay_count }}</strong>
-          <span class="stat-foot">Stored on this PC</span>
+          <strong id="replay-count">0</strong>
+          <span class="stat-foot">Stored replays</span>
         </article>
         <article class="stat-card">
           <span class="stat-label">LIBRARY STORAGE</span>
-          <strong>{{ total_size_mb }} <small>MB</small></strong>
+          <strong id="storage-size">0 <small>MB</small></strong>
           <span class="stat-foot">Original replay files</span>
         </article>
         <article class="stat-card accent-card">
@@ -75,76 +68,88 @@
       <section class="content-grid">
         <article class="panel upload-panel">
           <div class="panel-heading">
-            <div><span class="eyebrow">ADD TO YOUR LIBRARY</span><h3>Import a replay</h3></div>
+            <div>
+              <span class="eyebrow">ADD TO YOUR LIBRARY</span>
+              <h3>Import a replay</h3>
+            </div>
             <span class="panel-icon">＋</span>
           </div>
-          <p class="panel-description">Add a <b>.replay</b> file from your computer. Rocket Hub keeps the original file available for download.</p>
-          <form action="{{ url_for('upload_replay') }}" method="post" enctype="multipart/form-data">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <p class="panel-description">Add a <b>.replay</b> file from your computer. Uploading will become available when the backend is connected.</p>
+
+          <form id="upload-form">
             <label class="drop-zone" for="replay_file">
               <span class="upload-icon">↑</span>
               <b id="file-label">Choose a .replay file</b>
               <small>Click to browse your computer · 100 MB maximum</small>
-              <input id="replay_file" name="replay_file" type="file" accept=".replay" required>
+              <input id="replay_file" type="file" accept=".replay" disabled>
             </label>
-            <button class="primary-button" type="submit">ADD REPLAY <span>↗</span></button>
+            <button class="primary-button" type="button" disabled>
+              BACKEND NOT CONNECTED <span>↗</span>
+            </button>
           </form>
         </article>
 
         <article class="panel info-panel">
           <span class="eyebrow">PROJECT STATUS</span>
           <h3>Built locally.<br>Ready to grow.</h3>
-          <p>This first version manages replay files on your PC. Automatic account match retrieval and replay-to-MP4 conversion are future milestones.</p>
-          <div class="info-line"><span>Local storage</span><b>ACTIVE</b></div>
-          <div class="info-line"><span>Automatic match sync</span><b class="pending">PLANNED</b></div>
+          <p>This frontend is ready for the Rocket Hub API. Replay storage and account features will work when the backend is hosted and connected.</p>
+          <div class="info-line"><span>Frontend</span><b>ACTIVE</b></div>
+          <div class="info-line"><span>Backend connection</span><b class="pending">PENDING</b></div>
           <div class="info-line"><span>MP4 conversion</span><b class="pending">PLANNED</b></div>
         </article>
       </section>
 
       <section class="panel library-panel" id="library">
         <div class="panel-heading library-heading">
-          <div><span class="eyebrow">YOUR COLLECTION</span><h3>Replay library</h3></div>
-          <span class="count-badge">{{ replay_count }} FILE{% if replay_count != 1 %}S{% endif %}</span>
+          <div>
+            <span class="eyebrow">YOUR COLLECTION</span>
+            <h3>Replay library</h3>
+          </div>
+          <span class="count-badge"><span id="library-count">0</span> FILES</span>
         </div>
 
-        {% if replays %}
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>FILE NAME</th><th>FILE SIZE</th><th>ADDED (UTC)</th><th>ACTIONS</th></tr></thead>
-              <tbody>
-                {% for replay in replays %}
-                  <tr>
-                    <td><span class="file-chip">R</span><b>{{ replay.original_name }}</b></td>
-                    <td>{{ "%.2f"|format(replay.file_size / (1024 * 1024)) }} MB</td>
-                    <td>{{ replay.uploaded_at[:19].replace("T", " ") }}</td>
-                    <td class="actions">
-                      <a class="download-link" href="{{ url_for('download_replay', replay_id=replay.id) }}">DOWNLOAD ↓</a>
-                      <form action="{{ url_for('delete_replay', replay_id=replay.id) }}" method="post" onsubmit="return confirm('Remove this replay from Rocket Hub?');">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button class="delete-button" type="submit" title="Remove replay">×</button>
-                      </form>
-                    </td>
-                  </tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </div>
-        {% else %}
-          <div class="empty-state">
-            <div class="empty-icon">▤</div>
-            <b>Your replay library is empty</b>
-            <span>Import your first .replay file to get started.</span>
-          </div>
-        {% endif %}
+        <div class="empty-state" id="empty-state">
+          <div class="empty-icon">▤</div>
+          <b>Your replay library is empty</b>
+          <span>Your replays will appear here once the backend is connected.</span>
+        </div>
+
+        <div class="table-wrap" id="replay-table" hidden>
+          <table>
+            <thead>
+              <tr>
+                <th>FILE NAME</th>
+                <th>FILE SIZE</th>
+                <th>ADDED (UTC)</th>
+                <th>ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody id="replay-list"></tbody>
+          </table>
+        </div>
       </section>
-      <footer>ROCKET HUB <span>VERSION 0.1</span><span>LOCAL DEVELOPMENT BUILD</span></footer>
+
+      <footer>ROCKET HUB <span>VERSION 0.1</span><span>FRONTEND PREVIEW</span></footer>
     </main>
   </div>
+
   <script>
+    // The API connection will be added when the Flask backend is hosted.
+    const API_BASE_URL = "";
+
+    // Future API endpoints:
+    // GET    /api/replays
+    // POST   /upload
+    // GET    /download/<replay_id>
+    // POST   /delete/<replay_id>
+
     const fileInput = document.getElementById("replay_file");
     const fileLabel = document.getElementById("file-label");
+
     fileInput.addEventListener("change", () => {
-      fileLabel.textContent = fileInput.files.length ? fileInput.files[0].name : "Choose a .replay file";
+      fileLabel.textContent = fileInput.files.length
+        ? fileInput.files[0].name
+        : "Choose a .replay file";
     });
   </script>
 </body>
