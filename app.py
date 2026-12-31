@@ -1,4 +1,3 @@
-
 from pathlib import Path
 import base64
 import json
@@ -11,6 +10,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from dotenv import load_dotenv
 from flask import (
     Flask,
     abort,
@@ -24,6 +24,8 @@ from flask import (
 )
 from flask_wtf.csrf import CSRFProtect
 from werkzeug.utils import secure_filename
+
+load_dotenv()
 
 
 # --------------------------------------------------
