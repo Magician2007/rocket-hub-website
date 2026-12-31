@@ -1,15 +1,13 @@
 
-name: Python syntax check
+name: Rocket Hub checks
 
 on:
   push:
   pull_request:
 
 jobs:
-   check:
+  check:
     runs-on: ubuntu-latest
-    env:
-      GIT_DEFAULT_HASH: sha256
 
     steps:
       - name: Get repository
@@ -25,3 +23,18 @@ jobs:
 
       - name: Check wsgi.py syntax
         run: python -m py_compile wsgi.py
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Test Flask application
+        env:
+          ROCKET_HUB_SECRET_KEY: test-secret-key-for-ci
+        run: |
+          python -c "from app import app, initialize_database; initialize_database(); print('Flask app and database OK')"
+
+      - name: Test WSGI import
+        env:
+          ROCKET_HUB_SECRET_KEY: test-secret-key-for-ci
+        run: |
+          python -c "import wsgi; print('WSGI import OK')"
