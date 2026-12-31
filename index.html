@@ -1,59 +1,461 @@
-
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rocket Hub</title>
+    <meta name="theme-color" content="#101216">
+    <title>Rocket Hub | Rocket League Companion</title>
+
     <style>
-        * { box-sizing: border-box; }
+        * {
+            box-sizing: border-box;
+            scroll-behavior: smooth;
+        }
+
+        :root {
+            --bg: #101216;
+            --panel: #181c23;
+            --orange: #ff7138;
+            --text: #f2f2f2;
+            --muted: #aeb3bd;
+            --border: #292d35;
+        }
+
         body {
             margin: 0;
-            background: #101216;
-            color: #f2f2f2;
+            background: var(--bg);
+            color: var(--text);
             font-family: Arial, sans-serif;
+            overflow-x: hidden;
         }
+
+        body::before {
+            content: "";
+            position: fixed;
+            width: 650px;
+            height: 650px;
+            top: -250px;
+            right: -200px;
+            background: radial-gradient(circle, #ff71381b, transparent 70%);
+            pointer-events: none;
+            z-index: -1;
+            animation: atmosphere 9s ease-in-out infinite alternate;
+        }
+
+        @keyframes atmosphere {
+            from { transform: translate(0, 0); }
+            to { transform: translate(-100px, 100px); }
+        }
+
         header {
-            padding: 24px 8%;
-            border-bottom: 1px solid #292d35;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            padding: 22px 8%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #101216dd;
+            backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--border);
         }
-        header h2 { margin: 0; color: #ff7138; }
-        main {
-            max-width: 850px;
-            margin: 110px auto;
-            padding: 24px;
+
+        header h2 {
+            margin: 0;
+            color: var(--orange);
+            letter-spacing: 2px;
         }
-        .tag { color: #ff7138; font-weight: bold; }
-        h1 { font-size: 52px; margin: 14px 0; }
-        p { color: #aeb3bd; line-height: 1.8; }
-        a { color: #ff8757; }
+
+        nav a {
+            margin-left: 25px;
+            color: var(--muted);
+            text-decoration: none;
+            transition: color .25s;
+        }
+
+        nav a:hover {
+            color: var(--orange);
+        }
+
+        .hero {
+            min-height: 680px;
+            padding: 130px 8% 110px;
+            display: flex;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-content {
+            max-width: 800px;
+            animation: heroEnter 1s ease both;
+        }
+
+        @keyframes heroEnter {
+            from {
+                opacity: 0;
+                transform: translateY(35px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .tag {
+            color: var(--orange);
+            font-weight: bold;
+            letter-spacing: 3px;
+            font-size: 13px;
+        }
+
+        h1 {
+            font-size: clamp(48px, 8vw, 88px);
+            line-height: 1.05;
+            margin: 22px 0;
+            letter-spacing: -3px;
+        }
+
+        h1 span {
+            color: var(--orange);
+        }
+
+        p {
+            color: var(--muted);
+            line-height: 1.8;
+        }
+
+        .hero-description {
+            max-width: 580px;
+            font-size: 18px;
+        }
+
+        .hero-button {
+            display: inline-block;
+            margin-top: 25px;
+            padding: 15px 25px;
+            border-radius: 6px;
+            background: var(--orange);
+            color: #101216;
+            font-weight: bold;
+            text-decoration: none;
+            transition: transform .25s, box-shadow .25s;
+        }
+
+        .hero-button:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 35px #ff713844;
+        }
+
+        .hero-glow {
+            position: absolute;
+            width: 350px;
+            height: 350px;
+            right: 8%;
+            top: 30%;
+            border: 1px solid #ff713833;
+            border-radius: 50%;
+            box-shadow: 0 0 100px #ff713815;
+            animation: float 7s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        .hero-glow::before,
+        .hero-glow::after {
+            content: "";
+            position: absolute;
+            inset: 35px;
+            border: 1px solid #ff713822;
+            border-radius: 50%;
+        }
+
+        .hero-glow::after {
+            inset: 75px;
+        }
+
+        @keyframes float {
+            50% { transform: translateY(-25px) rotate(12deg); }
+        }
+
+        section {
+            padding: 100px 8%;
+        }
+
+        .section-heading {
+            max-width: 650px;
+            margin-bottom: 50px;
+        }
+
+        .section-heading h2 {
+            font-size: clamp(32px, 5vw, 48px);
+            margin: 15px 0;
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .feature-card {
+            padding: 30px;
+            background: linear-gradient(145deg, #1b2029, #15181e);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            min-height: 210px;
+            transition: transform .3s, border-color .3s, background .3s;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-8px);
+            border-color: #ff713899;
+            background: #202630;
+        }
+
+        .feature-icon {
+            font-size: 28px;
+            margin-bottom: 20px;
+        }
+
+        .feature-card h3 {
+            margin: 0 0 12px;
+            font-size: 21px;
+        }
+
+        .feature-card p {
+            margin: 0;
+            font-size: 14px;
+        }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(35px);
+            transition: opacity .8s ease, transform .8s ease;
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .feature-card:nth-child(2) { transition-delay: .12s; }
+        .feature-card:nth-child(3) { transition-delay: .24s; }
+        .feature-card:nth-child(4) { transition-delay: .36s; }
+        .feature-card:nth-child(5) { transition-delay: .48s; }
+        .feature-card:nth-child(6) { transition-delay: .60s; }
+
+        .development {
+            background: #151920;
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+            text-align: center;
+        }
+
+        .development h2 {
+            font-size: clamp(30px, 5vw, 48px);
+        }
+
+        .development p {
+            max-width: 600px;
+            margin: auto;
+        }
+
         footer {
-            border-top: 1px solid #292d35;
-            padding: 25px 8%;
+            padding: 35px 8%;
             color: #858b96;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        footer p {
+            margin: 0;
+            font-size: 13px;
+        }
+
+        footer a {
+            color: #ff8757;
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 850px) {
+            .features {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .hero-glow {
+                opacity: .35;
+                right: -150px;
+            }
+        }
+
+        @media (max-width: 560px) {
+            header {
+                padding: 18px 6%;
+            }
+
+            nav a {
+                margin-left: 12px;
+                font-size: 13px;
+            }
+
+            .hero {
+                min-height: 580px;
+                padding: 100px 7%;
+            }
+
+            section {
+                padding: 75px 7%;
+            }
+
+            .features {
+                grid-template-columns: 1fr;
+            }
+
+            footer {
+                flex-direction: column;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                scroll-behavior: auto !important;
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: .01ms !important;
+            }
+
+            .reveal {
+                opacity: 1;
+                transform: none;
+            }
         }
     </style>
 </head>
+
 <body>
     <header>
         <h2>ROCKET HUB</h2>
+        <nav>
+            <a href="#features">Features</a>
+            <a href="#about">About</a>
+        </nav>
     </header>
 
     <main>
-        <span class="tag">ROCKET LEAGUE COMPANION</span>
-        <h1>Your Rocket League hub.</h1>
-        <p>
-            Rocket Hub is an independent project focused on
-            Rocket League statistics, replay management,
-            player information and more.
-        </p>
-        <p>More features are currently in development.</p>
+        <div class="hero">
+            <div class="hero-content">
+                <span class="tag">ROCKET LEAGUE COMPANION</span>
+
+                <h1>Your game.<br>Your data.<br><span>Your hub.</span></h1>
+
+                <p class="hero-description">
+                    Explore your Rocket League statistics, manage replays,
+                    discover player information and much more.
+                    Everything in one place.
+                </p>
+
+                <a href="#features" class="hero-button">
+                    Explore Rocket Hub ↓
+                </a>
+            </div>
+
+            <div class="hero-glow"></div>
+        </div>
+
+        <section id="features">
+            <div class="section-heading reveal">
+                <span class="tag">WHAT'S COMING</span>
+                <h2>Everything in one hub.</h2>
+                <p>
+                    Rocket Hub is being developed to bring together
+                    information and tools for Rocket League players.
+                </p>
+            </div>
+
+            <div class="features">
+                <article class="feature-card reveal">
+                    <div class="feature-icon">📊</div>
+                    <h3>Statistics</h3>
+                    <p>Track ranks, MMR, progress and match information.</p>
+                </article>
+
+                <article class="feature-card reveal">
+                    <div class="feature-icon">🎬</div>
+                    <h3>Replay Lab</h3>
+                    <p>Organize, explore and manage your replay collection.</p>
+                </article>
+
+                <article class="feature-card reveal">
+                    <div class="feature-icon">🚗</div>
+                    <h3>Garage</h3>
+                    <p>Explore items, presets and car customization.</p>
+                </article>
+
+                <article class="feature-card reveal">
+                    <div class="feature-icon">📚</div>
+                    <h3>RL Database</h3>
+                    <p>Discover cars, decals, wheels, titles and more.</p>
+                </article>
+
+                <article class="feature-card reveal">
+                    <div class="feature-icon">🔎</div>
+                    <h3>Hidden Knowledge</h3>
+                    <p>Explore lesser-known mechanics and Rocket League facts.</p>
+                </article>
+
+                <article class="feature-card reveal">
+                    <div class="feature-icon">📡</div>
+                    <h3>RL Radar</h3>
+                    <p>Keep track of updates, events and community information.</p>
+                </article>
+            </div>
+        </section>
+
+        <section class="development" id="about">
+            <div class="reveal">
+                <span class="tag">IN DEVELOPMENT</span>
+                <h2>We're building something bigger.</h2>
+                <p>
+                    Rocket Hub is an independent project focused on
+                    Rocket League statistics, replay management,
+                    player information and more.
+                    More features are currently in development.
+                </p>
+            </div>
+        </section>
     </main>
 
     <footer>
-        <p>Rocket Hub is an independent, unofficial project
-        and is not affiliated with Epic Games.</p>
+        <p>
+            Rocket Hub is an independent, unofficial project
+            and is not affiliated with Epic Games.
+        </p>
         <a href="/privacy.html">Privacy Policy</a>
     </footer>
+
+    <script>
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add("visible");
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, {
+            threshold: 0.15
+        });
+
+        document.querySelectorAll(".reveal").forEach(element => {
+            observer.observe(element);
+        });
+    </script>
 </body>
 </html>
+```
