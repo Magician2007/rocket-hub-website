@@ -70,10 +70,15 @@ EPIC_REDIRECT_URI = os.getenv(
 
 app = Flask(__name__)
 
-app.secret_key = (
-    os.getenv("ROCKET_HUB_SECRET_KEY")
-    or secrets.token_hex(32)
-)
+SECRET_KEY = os.getenv("ROCKET_HUB_SECRET_KEY")
+
+if os.getenv("ROCKET_HUB_ENV", "").lower() == "production":
+    if not SECRET_KEY:
+        raise RuntimeError(
+            "ROCKET_HUB_SECRET_KEY must be configured in production."
+        )
+
+app.secret_key = SECRET_KEY or secrets.token_hex(32)
 
 app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_MB * 1024 * 1024
 
