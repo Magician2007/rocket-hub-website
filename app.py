@@ -1,3 +1,4 @@
+
 from pathlib import Path
 import base64
 import json
@@ -23,9 +24,30 @@ from flask import (
 )
 from werkzeug.utils import secure_filename
 
+
+# --------------------------------------------------
+# PATHS AND STORAGE
+# --------------------------------------------------
+
 BASE_DIR = Path(__file__).resolve().parent
-REPLAY_DIR = BASE_DIR / "replays"
-DATABASE = BASE_DIR / "rocket_hub.db"
+
+# Configure this on the hosting provider to use its
+# persistent storage directory.
+DATA_DIR = Path(
+    os.getenv("ROCKET_HUB_DATA_DIR", str(BASE_DIR))
+).expanduser()
+
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+REPLAY_DIR = DATA_DIR / "replays"
+DATABASE = DATA_DIR / "rocket_hub.db"
+
+REPLAY_DIR.mkdir(parents=True, exist_ok=True)
+
+
+# --------------------------------------------------
+# CONFIGURATION
+# --------------------------------------------------
 
 ALLOWED_EXTENSION = ".replay"
 MAX_UPLOAD_MB = 100
@@ -33,18 +55,32 @@ MAX_UPLOAD_MB = 100
 EPIC_AUTHORIZE_URL = "https://www.epicgames.com/id/authorize"
 EPIC_TOKEN_URL = "https://api.epicgames.dev/epic/oauth/v2/token"
 EPIC_USER_INFO_URL = "https://api.epicgames.dev/epic/oauth/v2/userInfo"
+
 EPIC_SCOPE = "basic_profile"
+
 EPIC_REDIRECT_URI = os.getenv(
     "EPIC_REDIRECT_URI",
     "http://127.0.0.1:5000/epic/callback",
 )
 
-REPLAY_DIR.mkdir(exist_ok=True)
+
+# --------------------------------------------------
+# FLASK APPLICATION
+# --------------------------------------------------
 
 app = Flask(__name__)
-app.secret_key = os.getenv("ROCKET_HUB_SECRET_KEY") or secrets.token_hex(32)
+
+app.secret_key = (
+    os.getenv("ROCKET_HUB_SECRET_KEY")
+    or secrets.token_hex(32)
+)
+
 app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_MB * 1024 * 1024
 
+
+# --------------------------------------------------
+# DATABASE
+# --------------------------------------------------
 
 def connect_db():
     connection = sqlite3.connect(DATABASE)
@@ -65,6 +101,7 @@ def initialize_database():
             )
             """
         )
+
         db.execute(
             """
             CREATE TABLE IF NOT EXISTS epic_account (
@@ -75,6 +112,7 @@ def initialize_database():
             )
             """
         )
+
         db.commit()
 
 
@@ -85,6 +123,10 @@ def get_epic_account():
             "FROM epic_account WHERE id = 1"
         ).fetchone()
 
+
+# --------------------------------------------------
+# EPIC GAMES AUTHENTICATION
+# --------------------------------------------------
 
 def epic_credentials_configured():
     return bool(
@@ -101,8 +143,8 @@ def post_epic_token(code):
 
     if not client_id or not client_secret or not deployment_id:
         raise RuntimeError(
-            "Epic login is not configured. Set the three Epic settings "
-            "in PowerShell before starting Rocket Hub."
+            "Epic login is not configured. Set the required "
+            "Epic environment variables."
         )
 
     credentials = f"{client_id}:{client_secret}".encode("utf-8")
@@ -145,6 +187,10 @@ def get_epic_user_info(access_token):
         return json.loads(response.read().decode("utf-8"))
 
 
+# --------------------------------------------------
+# HOME PAGE
+# --------------------------------------------------
+
 @app.route("/")
 def index():
     with connect_db() as db:
@@ -152,7 +198,9 @@ def index():
             "SELECT * FROM replays ORDER BY uploaded_at DESC"
         ).fetchall()
 
-    total_size = sum(replay["file_size"] for replay in replays)
+    total_size = sum(
+        replay["file_size"] for replay in replays
+    )
 
     return render_template(
         "index.html",
@@ -164,12 +212,18 @@ def index():
     )
 
 
+# --------------------------------------------------
+# EPIC LOGIN
+# --------------------------------------------------
+
 @app.get("/epic/login")
 def epic_login():
     client_id = os.getenv("EPIC_CLIENT_ID")
 
-    if not client_id or not os.getenv("EPIC_CLIENT_SECRET") or not os.getenv(
-        "EPIC_DEPLOYMENT_ID"
+    if (
+        not client_id
+        or not os.getenv("EPIC_CLIENT_SECRET")
+        or not os.getenv("EPIC_DEPLOYMENT_ID")
     ):
         flash(
             "Epic login needs its Developer Portal settings first. "
@@ -189,7 +243,9 @@ def epic_login():
         "state": state,
     }
 
-    return redirect(f"{EPIC_AUTHORIZE_URL}?{urlencode(params)}")
+    return redirect(
+        f"{EPIC_AUTHORIZE_URL}?{urlencode(params)}"
+    )
 
 
 @app.get("/epic/callback")
@@ -200,19 +256,27 @@ def epic_callback():
     if not expected_state or not secrets.compare_digest(
         returned_state, expected_state
     ):
-        flash("Epic sign-in could not be verified. Please try again.", "error")
+        flash(
+            "Epic sign-in could not be verified. Please try again.",
+            "error",
+        )
         return redirect(url_for("index"))
 
     if request.args.get("error"):
         flash(
-            "Epic sign-in was cancelled or declined. No account was connected.",
+            "Epic sign-in was cancelled or declined. "
+            "No account was connected.",
             "error",
         )
         return redirect(url_for("index"))
 
     authorization_code = request.args.get("code")
+
     if not authorization_code:
-        flash("Epic did not return an authorization code.", "error")
+        flash(
+            "Epic did not return an authorization code.",
+            "error",
+        )
         return redirect(url_for("index"))
 
     try:
@@ -220,11 +284,17 @@ def epic_callback():
         access_token = token_data.get("access_token")
 
         if not access_token:
-            raise RuntimeError("Epic did not return an access token.")
+            raise RuntimeError(
+                "Epic did not return an access token."
+            )
 
         user_info = get_epic_user_info(access_token)
 
-        account_id = user_info.get("account_id") or token_data.get("account_id")
+        account_id = (
+            user_info.get("account_id")
+            or token_data.get("account_id")
+        )
+
         display_name = (
             user_info.get("displayName")
             or user_info.get("display_name")
@@ -234,42 +304,65 @@ def epic_callback():
 
         if not account_id:
             raise RuntimeError(
-                "Epic sign-in worked, but the account ID was not returned."
+                "Epic sign-in worked, but the account ID "
+                "was not returned."
             )
 
-        connected_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        connected_at = datetime.now(
+            timezone.utc
+        ).isoformat(timespec="seconds")
 
-        # Only the account identifier and display name are saved.
-        # Access and refresh tokens are deliberately not stored in this version.
+        # Only the account identifier and display name
+        # are saved. OAuth tokens are not stored.
         with connect_db() as db:
             db.execute(
                 """
-                INSERT INTO epic_account (id, account_id, display_name, connected_at)
+                INSERT INTO epic_account (
+                    id,
+                    account_id,
+                    display_name,
+                    connected_at
+                )
                 VALUES (1, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     account_id = excluded.account_id,
                     display_name = excluded.display_name,
                     connected_at = excluded.connected_at
                 """,
-                (account_id, display_name, connected_at),
+                (
+                    account_id,
+                    display_name,
+                    connected_at,
+                ),
             )
+
             db.commit()
 
-        flash(f"Connected Epic account: {display_name}", "success")
+        flash(
+            f"Connected Epic account: {display_name}",
+            "success",
+        )
 
     except HTTPError as error:
-        # Do not print request headers, tokens, or client credentials.
         flash(
-            f"Epic rejected the sign-in request (HTTP {error.code}). "
-            "Check the Developer Portal settings and redirect URL.",
+            f"Epic rejected the sign-in request "
+            f"(HTTP {error.code}). Check the Developer "
+            "Portal settings and redirect URL.",
             "error",
         )
+
     except (URLError, TimeoutError):
-        flash("Rocket Hub could not reach Epic. Check your internet connection.", "error")
+        flash(
+            "Rocket Hub could not reach Epic. "
+            "Check your internet connection.",
+            "error",
+        )
+
     except (ValueError, RuntimeError):
         flash(
-            "Epic sign-in could not be completed. Check the client, deployment, "
-            "permissions and redirect URL settings.",
+            "Epic sign-in could not be completed. "
+            "Check the client, deployment, permissions "
+            "and redirect URL settings.",
             "error",
         )
 
@@ -279,12 +372,22 @@ def epic_callback():
 @app.post("/epic/logout")
 def epic_logout():
     with connect_db() as db:
-        db.execute("DELETE FROM epic_account WHERE id = 1")
+        db.execute(
+            "DELETE FROM epic_account WHERE id = 1"
+        )
         db.commit()
 
-    flash("Epic account disconnected from Rocket Hub.", "success")
+    flash(
+        "Epic account disconnected from Rocket Hub.",
+        "success",
+    )
+
     return redirect(url_for("index"))
 
+
+# --------------------------------------------------
+# REPLAY UPLOAD
+# --------------------------------------------------
 
 @app.post("/upload")
 def upload_replay():
@@ -294,28 +397,45 @@ def upload_replay():
         flash("Choose a replay file first.", "error")
         return redirect(url_for("index"))
 
-    original_name = secure_filename(uploaded_file.filename)
+    original_name = secure_filename(
+        uploaded_file.filename
+    )
+
     if not original_name.lower().endswith(ALLOWED_EXTENSION):
-        flash("Only .replay files are accepted.", "error")
+        flash(
+            "Only .replay files are accepted.",
+            "error",
+        )
         return redirect(url_for("index"))
 
     replay_id = uuid.uuid4().hex
     stored_name = f"{replay_id}.replay"
+
     destination = REPLAY_DIR / stored_name
     uploaded_file.save(destination)
 
     if destination.stat().st_size == 0:
         destination.unlink(missing_ok=True)
-        flash("That file is empty, so it was not added.", "error")
+        flash(
+            "That file is empty, so it was not added.",
+            "error",
+        )
         return redirect(url_for("index"))
 
-    uploaded_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    uploaded_at = datetime.now(
+        timezone.utc
+    ).isoformat(timespec="seconds")
 
     with connect_db() as db:
         db.execute(
             """
-            INSERT INTO replays
-            (id, original_name, stored_name, uploaded_at, file_size)
+            INSERT INTO replays (
+                id,
+                original_name,
+                stored_name,
+                uploaded_at,
+                file_size
+            )
             VALUES (?, ?, ?, ?, ?)
             """,
             (
@@ -326,17 +446,27 @@ def upload_replay():
                 destination.stat().st_size,
             ),
         )
+
         db.commit()
 
-    flash(f"Added {original_name} to your replay library.", "success")
+    flash(
+        f"Added {original_name} to your replay library.",
+        "success",
+    )
+
     return redirect(url_for("index"))
 
+
+# --------------------------------------------------
+# REPLAY DOWNLOAD
+# --------------------------------------------------
 
 @app.get("/download/<replay_id>")
 def download_replay(replay_id):
     with connect_db() as db:
         replay = db.execute(
-            "SELECT * FROM replays WHERE id = ?", (replay_id,)
+            "SELECT * FROM replays WHERE id = ?",
+            (replay_id,),
         ).fetchone()
 
     if replay is None:
@@ -350,34 +480,65 @@ def download_replay(replay_id):
     )
 
 
+# --------------------------------------------------
+# REPLAY DELETION
+# --------------------------------------------------
+
 @app.post("/delete/<replay_id>")
 def delete_replay(replay_id):
     with connect_db() as db:
         replay = db.execute(
-            "SELECT * FROM replays WHERE id = ?", (replay_id,)
+            "SELECT * FROM replays WHERE id = ?",
+            (replay_id,),
         ).fetchone()
 
         if replay is None:
             abort(404)
 
-        (REPLAY_DIR / replay["stored_name"]).unlink(missing_ok=True)
-        db.execute("DELETE FROM replays WHERE id = ?", (replay_id,))
+        (
+            REPLAY_DIR / replay["stored_name"]
+        ).unlink(missing_ok=True)
+
+        db.execute(
+            "DELETE FROM replays WHERE id = ?",
+            (replay_id,),
+        )
+
         db.commit()
 
-    flash(f"Removed {replay['original_name']} from the library.", "success")
+    flash(
+        f"Removed {replay['original_name']} from the library.",
+        "success",
+    )
+
     return redirect(url_for("index"))
 
+
+# --------------------------------------------------
+# ERROR HANDLING
+# --------------------------------------------------
 
 @app.errorhandler(413)
 def too_large(_error):
     flash(
-        f"File too large. Maximum upload size is {MAX_UPLOAD_MB} MB.",
+        f"File too large. Maximum upload size is "
+        f"{MAX_UPLOAD_MB} MB.",
         "error",
     )
+
     return redirect(url_for("index"))
 
 
+# --------------------------------------------------
+# LOCAL DEVELOPMENT
+# --------------------------------------------------
+
 if __name__ == "__main__":
     initialize_database()
-    # Local-only binding: this server is not exposed to your network.
-    app.run(host="127.0.0.1", port=5000, debug=False)
+
+    # Local-only binding for development.
+    app.run(
+        host="127.0.0.1",
+        port=5000,
+        debug=False,
+    )
