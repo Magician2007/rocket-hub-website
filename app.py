@@ -1,3 +1,4 @@
+
 from pathlib import Path
 import base64
 import json
@@ -403,51 +404,6 @@ def upload_replay():
         flash("Choose a replay file first.", "error")
         return redirect(url_for("index"))
 
-    original_name = secure_filename(
-        uploaded_file.filename
-    )
-
-    if not original_name.lower().endswith(ALLOWED_EXTENSION):
-        flash(
-            "Only .replay files are accepted.",
-            "error",
-        )
-        return redirect(url_for("index"))
-
-    replay_id = uuid.uuid4().hex
-    stored_name = f"{replay_id}.replay"
-
-    destination = REPLAY_DIR / stored_name
-    uploaded_file.save(destination)
-
-    if destination.stat().st_size == 0:
-        destination.unlink(missing_ok=True)
-        flash(
-            "That file is empty, so it was not added.",
-            "error",
-        )
-        return redirect(url_for("index"))
-
-    uploaded_at = datetime.now(
-        timezone.utc
-    ).isoformat(timespec="seconds")
-
-    with connect_db() as db:
-        db.execute(
-            """
-            INSERT INTO replays (
-                id,
-                original_name,
-                stored
-
-@app.post("/upload")
-def upload_replay():
-    uploaded_file = request.files.get("replay_file")
-
-    if uploaded_file is None or uploaded_file.filename == "":
-        flash("Choose a replay file first.", "error")
-        return redirect(url_for("index"))
-
     original_name = secure_filename(uploaded_file.filename)
 
     if not original_name.lower().endswith(ALLOWED_EXTENSION):
@@ -541,7 +497,6 @@ def delete_replay(replay_id):
             abort(404)
 
         file_path = REPLAY_DIR / replay["stored_name"]
-
         file_path.unlink(missing_ok=True)
 
         db.execute(
