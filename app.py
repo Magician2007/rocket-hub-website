@@ -1,4 +1,3 @@
-
 from pathlib import Path
 import base64
 import json
@@ -22,6 +21,7 @@ from flask import (
     session,
     url_for,
 )
+from flask_wtf.csrf import CSRFProtect
 from werkzeug.utils import secure_filename
 
 
@@ -31,8 +31,6 @@ from werkzeug.utils import secure_filename
 
 BASE_DIR = Path(__file__).resolve().parent
 
-# Configure this on the hosting provider to use its
-# persistent storage directory.
 DATA_DIR = Path(
     os.getenv("ROCKET_HUB_DATA_DIR", str(BASE_DIR))
 ).expanduser()
@@ -81,6 +79,9 @@ if os.getenv("ROCKET_HUB_ENV", "").lower() == "production":
 app.secret_key = SECRET_KEY or secrets.token_hex(32)
 
 app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_MB * 1024 * 1024
+
+# Protect POST requests against Cross-Site Request Forgery.
+csrf = CSRFProtect(app)
 
 
 # --------------------------------------------------
@@ -437,113 +438,4 @@ def upload_replay():
             INSERT INTO replays (
                 id,
                 original_name,
-                stored_name,
-                uploaded_at,
-                file_size
-            )
-            VALUES (?, ?, ?, ?, ?)
-            """,
-            (
-                replay_id,
-                original_name,
-                stored_name,
-                uploaded_at,
-                destination.stat().st_size,
-            ),
-        )
-
-        db.commit()
-
-    flash(
-        f"Added {original_name} to your replay library.",
-        "success",
-    )
-
-    return redirect(url_for("index"))
-
-
-# --------------------------------------------------
-# REPLAY DOWNLOAD
-# --------------------------------------------------
-
-@app.get("/download/<replay_id>")
-def download_replay(replay_id):
-    with connect_db() as db:
-        replay = db.execute(
-            "SELECT * FROM replays WHERE id = ?",
-            (replay_id,),
-        ).fetchone()
-
-    if replay is None:
-        abort(404)
-
-    return send_from_directory(
-        REPLAY_DIR,
-        replay["stored_name"],
-        as_attachment=True,
-        download_name=replay["original_name"],
-    )
-
-
-# --------------------------------------------------
-# REPLAY DELETION
-# --------------------------------------------------
-
-@app.post("/delete/<replay_id>")
-def delete_replay(replay_id):
-    with connect_db() as db:
-        replay = db.execute(
-            "SELECT * FROM replays WHERE id = ?",
-            (replay_id,),
-        ).fetchone()
-
-        if replay is None:
-            abort(404)
-
-        (
-            REPLAY_DIR / replay["stored_name"]
-        ).unlink(missing_ok=True)
-
-        db.execute(
-            "DELETE FROM replays WHERE id = ?",
-            (replay_id,),
-        )
-
-        db.commit()
-
-    flash(
-        f"Removed {replay['original_name']} from the library.",
-        "success",
-    )
-
-    return redirect(url_for("index"))
-
-
-# --------------------------------------------------
-# ERROR HANDLING
-# --------------------------------------------------
-
-@app.errorhandler(413)
-def too_large(_error):
-    flash(
-        f"File too large. Maximum upload size is "
-        f"{MAX_UPLOAD_MB} MB.",
-        "error",
-    )
-
-    return redirect(url_for("index"))
-
-
-# --------------------------------------------------
-# LOCAL DEVELOPMENT
-# --------------------------------------------------
-
-if __name__ == "__main__":
-    initialize_database()
-
-    # Local-only binding for development.
-    app.run(
-        host="127.0.0.1",
-        port=5000,
-        debug=False,
-    )
+                stored
