@@ -1,0 +1,25 @@
+
+name: Python syntax check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check app.py syntax
+        run: python -m py_compile app.py
+
+      - name: Check wsgi.py syntax
+        run: python -m py_compile wsgi.py
