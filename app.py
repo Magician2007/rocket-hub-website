@@ -558,7 +558,14 @@ def api_replays():
         ],
         "count": len(replays)
     }, 200
-
+@app.get("/api/routes")
+def api_routes():
+    return {
+        "routes": [
+            str(rule)
+            for rule in app.url_map.iter_rules()
+        ]
+    }, 200
 # --------------------------------------------------
 # LOCAL DEVELOPMENT
 # --------------------------------------------------
