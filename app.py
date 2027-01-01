@@ -535,6 +535,30 @@ def api_health():
         "app": "Rocket Hub"
     }, 200
 
+@app.get("/api/replays")
+def api_replays():
+    with connect_db() as db:
+        replays = db.execute(
+            """
+            SELECT id, original_name, uploaded_at, file_size
+            FROM replays
+            ORDER BY uploaded_at DESC
+            """
+        ).fetchall()
+
+    return {
+        "replays": [
+            {
+                "id": replay["id"],
+                "filename": replay["original_name"],
+                "uploaded_at": replay["uploaded_at"],
+                "file_size": replay["file_size"]
+            }
+            for replay in replays
+        ],
+        "count": len(replays)
+    }, 200
+
 # --------------------------------------------------
 # LOCAL DEVELOPMENT
 # --------------------------------------------------
